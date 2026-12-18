@@ -101,6 +101,7 @@ must give exactly meshoptimizer's index count, error (to the bit) and output (by
 `tools/make-testdata.sh` regenerates `testdata/` from meshoptimizer's own source, built with `-ffp-contract=off`:
 C# never fuses a multiply and an add, and clang does by default on arm64, which changes results in the last bit.
 It expects meshoptimizer's checkout beside this one (`../meshoptimizer`, at v1.3) or in `MESHOPTIMIZER`.
+`testdata/` isn't committed: run the script once before `dotnet test` (CI builds it the same way, and caches it).
 
 ## License
 

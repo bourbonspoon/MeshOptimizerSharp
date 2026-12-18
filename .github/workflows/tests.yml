@@ -1,5 +1,7 @@
-# Runs the full test suite: every reference case in testdata/ (made from meshoptimizer v1.3 by tools/make-testdata.sh
-# and committed, so CI doesn't build the C++), meshoptimizer's own simplifier tests ported, and the API tests.
+# Runs the full test suite: builds meshoptimizer's simplifier into the reference harness, makes the test cases with
+# tools/make-testdata.sh and checks MeshOptimizerSharp against them, alongside meshoptimizer's own simplifier tests
+# ported. The cases are cached, keyed on the tools/ scripts and the meshoptimizer commit, so only the first run (or a
+# change to either) pays for building them.
 name: Tests
 
 on:
@@ -7,6 +9,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
+env:
+  # The meshoptimizer commit the references are made from (v1.3). Change it and the cases are rebuilt.
+  MESHOPTIMIZER_COMMIT: 9e1f07b159d3cb777f1c67ed31fc11fd117986f4
 
 jobs:
   test:
@@ -21,4 +27,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Restore test cases
+        id: cases
+        uses: actions/cache@v4
+        with:
+          path: testdata
+          key: testdata-${{ runner.os }}-${{ runner.arch }}-${{ env.MESHOPTIMIZER_COMMIT }}-${{ hashFiles('tools/make-*', 'tools/reference/*') }}
+      - name: Build test cases
+        if: steps.cases.outputs.cache-hit != 'true'
+        run: |
+          git init -q "$RUNNER_TEMP/meshoptimizer"
+          git -C "$RUNNER_TEMP/meshoptimizer" fetch -q --depth 1 https://github.com/zeux/meshoptimizer.git "$MESHOPTIMIZER_COMMIT"
+          git -C "$RUNNER_TEMP/meshoptimizer" checkout -q FETCH_HEAD
+          MESHOPTIMIZER="$RUNNER_TEMP/meshoptimizer" tools/make-testdata.sh
       - run: dotnet test tests/MeshOptimizerSharp.Tests -c Release --logger "console;verbosity=minimal"

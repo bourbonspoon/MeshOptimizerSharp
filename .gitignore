@@ -6,3 +6,6 @@ obj/
 /testdata/
 /artifacts/
 .DS_Store
+
+# meshoptimizer's own C++ checkout (v1.3), kept here for tools/make-testdata.sh; not versioned
+/meshoptimizer/

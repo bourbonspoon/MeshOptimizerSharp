@@ -1,0 +1,24 @@
+# Runs the full test suite: every reference case in testdata/ (made from meshoptimizer v1.3 by tools/make-testdata.sh
+# and committed, so CI doesn't build the C++), meshoptimizer's own simplifier tests ported, and the API tests.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS arm64 and Linux x64: the results must be bit-exact on both.
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test tests/MeshOptimizerSharp.Tests -c Release --logger "console;verbosity=minimal"

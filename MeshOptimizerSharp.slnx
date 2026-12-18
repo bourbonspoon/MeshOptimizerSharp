@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MeshOptimizerSharp/MeshOptimizerSharp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MeshOptimizerSharp.Tests/MeshOptimizerSharp.Tests.csproj" />
+  </Folder>
+</Solution>

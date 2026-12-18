@@ -1,0 +1,37 @@
+# Publishes BourbonSpoon.MeshOptimizerSharp to nuget.org when a release tag (v*) is pushed.
+# Uses nuget.org Trusted Publishing: a policy on the bourbonspoon account for this repo and workflow file nuget.yml
+# (packages BourbonSpoon.*) swaps GitHub's OIDC token for a short-lived key, so there is no secret to store. Renaming
+# this file breaks the policy.
+# Run it by hand (Actions > Publish to NuGet > Run workflow, choosing a tag) to publish an existing release.
+name: Publish to NuGet
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check the tag matches the project version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(grep -oP '(?<=<Version>)[^<]+' src/MeshOptimizerSharp/MeshOptimizerSharp.csproj)
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} but project version $v"; exit 1; }
+      - run: dotnet pack src/MeshOptimizerSharp -c Release -o out
+      - name: Get a short-lived nuget.org key
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: bourbonspoon
+      - run: dotnet nuget push "out/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
